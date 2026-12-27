@@ -223,6 +223,38 @@ describe('Storage Utils', () => {
             expect(actual).toContainEqual(item);
           });
         });
+
+        it.each([undefined, null])(
+          'should remove items set to %s',
+          async (value) => {
+            await fakeBrowser.storage[storageArea].set({
+              count: 123,
+              installDate: 321,
+            });
+
+            await storage.setItems([
+              { key: `${storageArea}:count`, value: 234 },
+              { key: `${storageArea}:installDate`, value },
+            ]);
+
+            expect(await fakeBrowser.storage[storageArea].get()).toEqual({
+              count: 234,
+            });
+          },
+        );
+
+        it('should use the last value when a key is included multiple times', async () => {
+          await storage.setItems([
+            { key: `${storageArea}:one`, value: null },
+            { key: `${storageArea}:one`, value: 1 },
+            { key: `${storageArea}:two`, value: 2 },
+            { key: `${storageArea}:two`, value: null },
+          ]);
+
+          expect(await fakeBrowser.storage[storageArea].get()).toEqual({
+            one: 1,
+          });
+        });
       });
 
       describe('setMeta', () => {

@@ -644,15 +644,24 @@ function createDriver(storageArea: StorageArea): WxtStorageDriver {
     },
 
     setItems: async (values) => {
-      const map = values.reduce<Record<string, unknown>>(
-        (map, { key, value }) => {
-          map[key] = value;
-          return map;
-        },
-        {},
-      );
+      const toSet: Record<string, unknown> = {};
+      const toRemove = new Set<string>();
+      // When a key is included multiple times, the last value wins
+      for (const { key, value } of values) {
+        if (value == null) {
+          delete toSet[key];
+          toRemove.add(key);
+        } else {
+          toSet[key] = value;
+          toRemove.delete(key);
+        }
+      }
 
-      await getStorageArea().set(map);
+      const area = getStorageArea();
+      await Promise.all([
+        Object.keys(toSet).length > 0 && area.set(toSet),
+        toRemove.size > 0 && area.remove(Array.from(toRemove)),
+      ]);
     },
 
     removeItem: async (key) => {
